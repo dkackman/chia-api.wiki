@@ -2,7 +2,29 @@ Chia RPC uses [Mutual TLS](https://codeburst.io/mutual-tls-authentication-mtls-d
 
 To secure and authenticate from the client it will need the private certificates generated on the server. For instance `private_full_node.crt` and `private_full_node.key` from the server are needed to connect to the full node interface.
 
-C# example of setting client certificates:
+Python example:
+
+```python
+import ssl
+from pathlib import Path
+
+def ssl_context_for_client(
+    ca_cert: Path,
+    ca_key: Path,
+    private_cert_path: Path,
+    private_key_path: Path,
+    *,
+    check_permissions: bool = True,
+    log: Optional[logging.Logger] = None,
+) -> Optional[ssl.SSLContext]:
+    ssl_context = ssl._create_unverified_context(purpose=ssl.Purpose.SERVER_AUTH, cafile=str(ca_cert))
+    ssl_context.check_hostname = False
+    ssl_context.load_cert_chain(certfile=str(private_cert_path), keyfile=str(private_key_path))
+    ssl_context.verify_mode = ssl.CERT_REQUIRED
+    return ssl_context
+```
+
+C# example:
 
 ```csharp
 using System;
@@ -10,18 +32,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using System.Net.Http;
-using System.Net.Security;
 
-var handler = new SocketsHttpHandler();
-handler.SslOptions.ClientCertificates = GetCerts(Endpoint.CertPath, Endpoint.KeyPath);
-
-/// <summary>
-/// Constructs an ephemeral <see cref="X509Certificate2"/> from a crt and key stored as files
-/// </summary>
-/// <param name="certPath">The full path the public cert (.crt)</param>
-/// <param name="keyPath">The full path to the RSA encoded private key (.key)</param>
-/// <returns>An ephemeral certificate that can be used for WSS and HTTPS authentication</returns>
 public static X509Certificate2Collection GetCerts(string certPath, string keyPath)
 {
     if (!File.Exists(certPath))
